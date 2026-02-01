@@ -1,5 +1,6 @@
 import Parser from 'rss-parser';
 import { getDb } from 'coze-coding-dev-sdk';
+import { LLMClient, Config } from 'coze-coding-dev-sdk';
 import { eq, desc, sql } from 'drizzle-orm';
 import { rssSources, articles, type InsertArticle } from './shared/schema';
 
@@ -10,10 +11,50 @@ const parser = new Parser({
   },
 });
 
+// 初始化 LLM 客户端（用于摘要翻译）
+const llmConfig = new Config();
+const llmClient = new LLMClient(llmConfig);
+
 /**
  * RSS 抓取服务
  */
 export class RSSFetcher {
+  /**
+   * 翻译摘要为中文
+   */
+  private async translateSummary(text: string): Promise<string> {
+    try {
+      // 如果文本很短或者已经是中文，直接返回
+      if (!text || text.length < 10) return text;
+
+      // 简单检测是否包含中文字符
+      const hasChinese = /[\u4e00-\u9fa5]/.test(text);
+      if (hasChinese) return text;
+
+      // 使用 LLM 翻译
+      const messages = [
+        {
+          role: 'system' as const,
+          content: '你是一个专业的翻译。将英文摘要翻译成简洁的中文摘要，保持原意，不要添加额外内容。控制在 200 字以内。',
+        },
+        {
+          role: 'user' as const,
+          content: `请翻译以下英文摘要：\n\n${text.substring(0, 1000)}`,
+        },
+      ];
+
+      const response = await llmClient.invoke(messages, {
+        model: 'doubao-seed-1-6-flash-250615',
+        temperature: 0.3,
+      });
+
+      return response.content.trim() || text;
+    } catch (error) {
+      console.error('Translation error:', error);
+      return text; // 翻译失败时返回原文
+    }
+  }
+
   /**
    * 抓取单个 RSS 源
    */
@@ -60,6 +101,9 @@ export class RSSFetcher {
         // 提取文章内容（如果有的话）
         const content = item.contentSnippet || item.content || item.summary || '';
 
+        // 翻译摘要为中文
+        const translatedSummary = await this.translateSummary(content.substring(0, 500));
+
         // 解析发布时间
         const publishedAt = item.pubDate ? new Date(item.pubDate) : new Date();
 
@@ -69,7 +113,7 @@ export class RSSFetcher {
           title: item.title,
           url: item.link,
           content: content.substring(0, 5000), // 限制长度
-          summary: content.substring(0, 500), // 简短摘要
+          summary: translatedSummary, // 使用翻译后的摘要
           author: item.author || item.creator || feed.title || 'Unknown',
           publishedAt,
         };
