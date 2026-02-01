@@ -1,0 +1,406 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  Plus,
+  Search,
+  MoreVertical,
+  Trash2,
+  RefreshCw,
+  Star,
+  Globe,
+  Zap,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+interface RSSSource {
+  id: string;
+  name: string;
+  url: string;
+  category: string;
+  updateFrequency: string;
+  status: 'healthy' | 'error' | 'syncing';
+  lastUpdated: string;
+  articleCount: number;
+  isRecommended?: boolean;
+}
+
+// 模拟数据
+const mockSources: RSSSource[] = [
+  {
+    id: '1',
+    name: 'TechCrunch',
+    url: 'https://techcrunch.com/feed/',
+    category: '科技',
+    updateFrequency: '每小时',
+    status: 'healthy',
+    lastUpdated: '10 分钟前',
+    articleCount: 5,
+  },
+  {
+    id: '2',
+    name: '阮一峰的网络日志',
+    url: 'https://www.ruanyifeng.com/blog/atom.xml',
+    category: '技术博客',
+    updateFrequency: '每周',
+    status: 'healthy',
+    lastUpdated: '2 小时前',
+    articleCount: 1,
+    isRecommended: true,
+  },
+  {
+    id: '3',
+    name: 'Hacker News',
+    url: 'https://news.ycombinator.com/rss',
+    category: '科技',
+    updateFrequency: '每小时',
+    status: 'error',
+    lastUpdated: '1 天前',
+    articleCount: 0,
+  },
+  {
+    id: '4',
+    name: '36氪',
+    url: 'https://36kr.com/feed',
+    category: '科技资讯',
+    updateFrequency: '每小时',
+    status: 'healthy',
+    lastUpdated: '5 分钟前',
+    articleCount: 12,
+    isRecommended: true,
+  },
+];
+
+const recommendedSources: RSSSource[] = [
+  {
+    id: '5',
+    name: 'A List Apart',
+    url: 'https://alistapart.com/main/feed/',
+    category: '设计',
+    updateFrequency: '每周',
+    status: 'healthy',
+    lastUpdated: '1 天前',
+    articleCount: 0,
+    isRecommended: true,
+  },
+  {
+    id: '6',
+    name: 'Product Hunt',
+    url: 'https://www.producthunt.com/feed',
+    category: '产品',
+    updateFrequency: '每日',
+    status: 'healthy',
+    lastUpdated: '3 小时前',
+    articleCount: 8,
+    isRecommended: true,
+  },
+  {
+    id: '7',
+    name: 'Y Combinator',
+    url: 'https://news.ycombinator.com/rss',
+    category: '创业',
+    updateFrequency: '每小时',
+    status: 'healthy',
+    lastUpdated: '30 分钟前',
+    articleCount: 15,
+    isRecommended: true,
+  },
+];
+
+export default function SourcesPage() {
+  const [sources, setSources] = useState<RSSSource[]>(mockSources);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [newSourceUrl, setNewSourceUrl] = useState('');
+
+  const filteredSources = sources.filter(
+    (source) =>
+      source.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      source.url.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      source.category.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const categories = Array.from(new Set(sources.map((s) => s.category)));
+
+  const getStatusIcon = (status: RSSSource['status']) => {
+    switch (status) {
+      case 'healthy':
+        return <CheckCircle2 className="h-4 w-4 text-green-500" />;
+      case 'error':
+        return <AlertCircle className="h-4 w-4 text-red-500" />;
+      case 'syncing':
+        return <RefreshCw className="h-4 w-4 text-blue-500 animate-spin" />;
+    }
+  };
+
+  const handleAddSource = () => {
+    if (!newSourceUrl.trim()) return;
+
+    const newSource: RSSSource = {
+      id: Date.now().toString(),
+      name: new URL(newSourceUrl).hostname,
+      url: newSourceUrl,
+      category: '未分类',
+      updateFrequency: '未知',
+      status: 'syncing',
+      lastUpdated: '刚刚',
+      articleCount: 0,
+    };
+
+    setSources([newSource, ...sources]);
+    setNewSourceUrl('');
+    setIsAddDialogOpen(false);
+  };
+
+  const handleDeleteSource = (id: string) => {
+    setSources(sources.filter((s) => s.id !== id));
+  };
+
+  const handleSubscribeRecommended = (source: RSSSource) => {
+    if (sources.find((s) => s.url === source.url)) {
+      return; // 已订阅
+    }
+    setSources([{ ...source, isRecommended: false }, ...sources]);
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-6xl">
+      {/* 头部 */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight mb-2">RSS 源管理</h1>
+        <p className="text-muted-foreground">
+          管理你的 RSS 订阅源，发现优质内容
+        </p>
+      </div>
+
+      <Tabs defaultValue="my-sources" className="space-y-6">
+        <TabsList className="w-full md:w-auto">
+          <TabsTrigger value="my-sources">我的订阅</TabsTrigger>
+          <TabsTrigger value="recommended">推荐源</TabsTrigger>
+        </TabsList>
+
+        {/* 我的订阅 */}
+        <TabsContent value="my-sources" className="space-y-6">
+          {/* 工具栏 */}
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="搜索 RSS 源..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="shrink-0">
+                  <Plus className="h-4 w-4 mr-2" />
+                  添加 RSS 源
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>添加 RSS 源</DialogTitle>
+                  <DialogDescription>
+                    输入 RSS 源的 URL，系统会自动解析并订阅
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="rss-url">RSS URL</Label>
+                    <Input
+                      id="rss-url"
+                      placeholder="https://example.com/feed.xml"
+                      value={newSourceUrl}
+                      onChange={(e) => setNewSourceUrl(e.target.value)}
+                    />
+                  </div>
+                  <Button onClick={handleAddSource} className="w-full">
+                    添加订阅
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* 统计信息 */}
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">订阅源总数</CardTitle>
+                <Globe className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{sources.length}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">健康源</CardTitle>
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {sources.filter((s) => s.status === 'healthy').length}
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">异常源</CardTitle>
+                <AlertCircle className="h-4 w-4 text-red-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {sources.filter((s) => s.status === 'error').length}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* 分类标签 */}
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="outline" className="cursor-pointer">
+              全部 ({sources.length})
+            </Badge>
+            {categories.map((category) => (
+              <Badge key={category} variant="secondary" className="cursor-pointer">
+                {category} ({sources.filter((s) => s.category === category).length})
+              </Badge>
+            ))}
+          </div>
+
+          {/* RSS 源列表 */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
+            {filteredSources.map((source) => (
+              <Card key={source.id}>
+                <CardHeader>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3 flex-1">
+                      <div className="mt-1">{getStatusIcon(source.status)}</div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <CardTitle className="text-lg">{source.name}</CardTitle>
+                          {source.isRecommended && (
+                            <Star className="h-4 w-4 text-yellow-500 shrink-0" />
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground break-all">
+                          {source.url}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-muted-foreground">
+                          <Badge variant="outline">{source.category}</Badge>
+                          <span>•</span>
+                          <span>{source.updateFrequency}</span>
+                          <span>•</span>
+                          <span>更新于 {source.lastUpdated}</span>
+                          <span>•</span>
+                          <span>{source.articleCount} 篇文章</span>
+                        </div>
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="shrink-0">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem>
+                          <RefreshCw className="h-4 w-4 mr-2" />
+                          立即刷新
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-red-600">
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          删除订阅
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+
+          {filteredSources.length === 0 && (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">没有找到匹配的 RSS 源</p>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* 推荐源 */}
+        <TabsContent value="recommended" className="space-y-4">
+          <div className="flex items-start gap-2 p-4 bg-muted/50 rounded-lg mb-6">
+            <Zap className="h-5 w-5 text-yellow-500 mt-0.5 shrink-0" />
+            <div className="text-sm">
+              <p className="font-medium mb-1">精选 RSS 源推荐</p>
+              <p className="text-muted-foreground">
+                这些是经过精心挑选的优质内容源，涵盖技术、设计、创业等领域。点击"订阅"按钮即可添加到你的订阅列表。
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {recommendedSources.map((source) => {
+              const isSubscribed = sources.find((s) => s.url === source.url);
+              return (
+                <Card key={source.id}>
+                  <CardHeader>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-2">
+                          <CardTitle className="text-lg">{source.name}</CardTitle>
+                          <Star className="h-4 w-4 text-yellow-500 shrink-0" />
+                        </div>
+                        <p className="text-sm text-muted-foreground break-all mb-2">
+                          {source.url}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          <Badge variant="outline">{source.category}</Badge>
+                          <span>•</span>
+                          <span>{source.updateFrequency}</span>
+                        </div>
+                      </div>
+                      <Button
+                        variant={isSubscribed ? 'outline' : 'default'}
+                        size="sm"
+                        onClick={() => handleSubscribeRecommended(source)}
+                        disabled={!!isSubscribed}
+                      >
+                        {isSubscribed ? '已订阅' : '订阅'}
+                      </Button>
+                    </div>
+                  </CardHeader>
+                </Card>
+              );
+            })}
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
