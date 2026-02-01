@@ -51,13 +51,35 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      // 模拟注册请求
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          name: formData.name,
+          password: formData.password,
+        }),
+      });
 
-      // 注册成功，跳转到登录页
-      router.push('/login?registered=true');
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || '注册失败，请稍后重试');
+        return;
+      }
+
+      // 保存 token 到 localStorage
+      if (data.data.token) {
+        localStorage.setItem('auth_token', data.data.token);
+        localStorage.setItem('auth_user', JSON.stringify(data.data.user));
+      }
+
+      // 注册成功，跳转到首页
+      router.push('/');
     } catch (err) {
-      setError('注册失败，请稍后重试');
+      setError('网络错误，请稍后重试');
     } finally {
       setIsLoading(false);
     }

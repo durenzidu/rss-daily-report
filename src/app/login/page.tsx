@@ -23,19 +23,31 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      // 模拟登录请求
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
 
-      // 简单验证
-      if (!email || !password) {
-        setError('请填写所有字段');
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || '登录失败，请稍后重试');
         return;
+      }
+
+      // 保存 token 到 localStorage
+      if (data.data.token) {
+        localStorage.setItem('auth_token', data.data.token);
+        localStorage.setItem('auth_user', JSON.stringify(data.data.user));
       }
 
       // 登录成功，跳转到首页
       router.push('/');
     } catch (err) {
-      setError('登录失败，请稍后重试');
+      setError('网络错误，请稍后重试');
     } finally {
       setIsLoading(false);
     }
