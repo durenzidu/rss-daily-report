@@ -44,7 +44,7 @@ const mockDailyReports: DailyReport[] = [
             source: 'TechCrunch',
             publishedAt: '2026-02-01 08:00',
             summary: 'OpenAI 发布 GPT-5，推理能力提升 50%，支持多模态输入，API 价格降低 40%。',
-            url: '#',
+            url: 'https://techcrunch.com/2026/01/31/openai-gpt5/',
           },
           {
             id: '2',
@@ -52,7 +52,7 @@ const mockDailyReports: DailyReport[] = [
             source: 'AWS Blog',
             publishedAt: '2026-02-01 09:30',
             summary: 'AWS 推出 Amazon ML Studio，简化机器学习模型的开发和部署流程。',
-            url: '#',
+            url: 'https://aws.amazon.com/blogs/machine-learning/',
           },
         ],
       },
@@ -67,7 +67,7 @@ const mockDailyReports: DailyReport[] = [
             source: 'Figma Blog',
             publishedAt: '2026-02-01 10:15',
             summary: 'Figma 发布 AI 自动布局功能，可根据内容智能调整组件布局，提升设计效率。',
-            url: '#',
+            url: 'https://www.figma.com/blog/ai-powered-auto-layout/',
           },
         ],
       },
@@ -88,7 +88,7 @@ const mockDailyReports: DailyReport[] = [
             source: 'VentureBeat',
             publishedAt: '2026-01-31 14:00',
             summary: 'AI 安全公司 Anthropic 获得 Google 领投的 20 亿美元融资，用于扩展 Claude 模型。',
-            url: '#',
+            url: 'https://venturebeat.com/ai/anthropic-raises-2-billion/',
           },
         ],
       },
@@ -222,9 +222,14 @@ export default function HomePage() {
                         <p className="text-sm text-muted-foreground line-clamp-2">
                           {article.summary}
                         </p>
-                        <Button variant="link" className="p-0 h-auto" size="sm">
+                        <a
+                          href={article.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center text-sm font-medium text-primary hover:underline"
+                        >
                           阅读原文 →
-                        </Button>
+                        </a>
                       </div>
                     </CardContent>
                   </Card>
