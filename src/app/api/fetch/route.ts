@@ -22,6 +22,17 @@ export async function POST(request: Request) {
     } else if (mode === 'quick') {
       // 快速抓取（仅抓取高优先级源）
       result = await rssScheduler.quickFetch(limit);
+
+      // 如果数据库为空，返回提示
+      if (Array.isArray(result) && result.length === 0) {
+        return NextResponse.json({
+          success: true,
+          data: [],
+          message: '数据库中没有 RSS 源，请先初始化推荐源',
+          needInit: true,
+          timestamp: new Date().toISOString(),
+        });
+      }
     } else if (mode === 'full') {
       // 完整调度抓取
       result = await rssScheduler.scheduleFetch();

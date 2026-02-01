@@ -13,11 +13,13 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,7 +36,6 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 
 interface RSSSource {
@@ -290,6 +291,8 @@ export default function SourcesPage() {
   const [newSourceUrl, setNewSourceUrl] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshingSourceId, setRefreshingSourceId] = useState<string | null>(null);
+  const [needInit, setNeedInit] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(false);
 
   const filteredSources = sources.filter(
     (source) =>
@@ -400,6 +403,14 @@ export default function SourcesPage() {
       const data = await response.json();
 
       if (response.ok) {
+        // 检查是否需要初始化
+        if (data.needInit) {
+          setNeedInit(true);
+          toast.info('数据库中没有 RSS 源，请先初始化推荐源');
+          setIsRefreshing(false);
+          return;
+        }
+
         const totalArticles = data.data?.reduce((sum: number, item: any) =>
           sum + (item.result.articlesCount || 0), 0
         ) || 0;
@@ -422,6 +433,35 @@ export default function SourcesPage() {
     }
   };
 
+  const handleInitSources = async () => {
+    setIsInitializing(true);
+    toast.info('正在初始化推荐源...');
+
+    try {
+      const response = await fetch('/api/init/sources', {
+        method: 'POST',
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        toast.success(`成功添加 ${data.data.count} 个推荐源`);
+        setNeedInit(false);
+
+        // 刷新页面以加载新数据
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
+      } else {
+        toast.error(data.error || '初始化失败');
+      }
+    } catch (error) {
+      toast.error('网络错误，请稍后重试');
+    } finally {
+      setIsInitializing(false);
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       {/* 头部 */}
@@ -431,6 +471,25 @@ export default function SourcesPage() {
           管理你的 RSS 订阅源，发现优质内容
         </p>
       </div>
+
+      {/* 初始化提示 */}
+      {needInit && (
+        <Alert className="mb-6" variant="default">
+          <Info className="h-4 w-4" />
+          <AlertTitle>数据库中没有 RSS 源</AlertTitle>
+          <AlertDescription className="flex items-center gap-2">
+            点击下方按钮初始化推荐源，或手动添加 RSS 源。
+            <Button
+              size="sm"
+              onClick={handleInitSources}
+              disabled={isInitializing}
+              className="ml-2"
+            >
+              {isInitializing ? '初始化中...' : '初始化推荐源'}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Tabs defaultValue="my-sources" className="space-y-6">
         <TabsList className="w-full md:w-auto">
