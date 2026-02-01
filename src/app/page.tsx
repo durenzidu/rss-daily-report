@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Calendar, Filter, Bookmark, ExternalLink, Clock, Tag, Loader2 } from 'lucide-react';
+import { Calendar, Filter, Bookmark, ExternalLink, Clock, Tag, Loader2, Languages } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +31,7 @@ interface Article {
 export default function HomePage() {
   const [report, setReport] = useState<DailyReport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isTranslating, setIsTranslating] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('all');
 
   useEffect(() => {
@@ -58,6 +59,31 @@ export default function HomePage() {
     }
   };
 
+  const handleTranslateSummaries = async () => {
+    setIsTranslating(true);
+    try {
+      const response = await fetch('/api/articles/translate-summaries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ limit: 50 }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        toast.success(data.message || `成功翻译 ${data.data.translated} 篇文章`);
+        // 重新加载日报
+        await loadDailyReport();
+      } else {
+        toast.error(data.error || '翻译失败');
+      }
+    } catch (error) {
+      toast.error('网络错误，请稍后重试');
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
   const filteredCategories =
     selectedCategory === 'all'
       ? report?.categories || []
@@ -75,10 +101,21 @@ export default function HomePage() {
             AI 驱动的 RSS 内容聚合与智能分析
           </p>
         </div>
-        <Button onClick={loadDailyReport} variant="outline" size="sm">
-          <Loader2 className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-          刷新
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            onClick={handleTranslateSummaries}
+            variant="outline"
+            size="sm"
+            disabled={isTranslating || isLoading}
+          >
+            <Languages className={`h-4 w-4 mr-2 ${isTranslating ? 'animate-pulse' : ''}`} />
+            {isTranslating ? '翻译中...' : '翻译摘要'}
+          </Button>
+          <Button onClick={loadDailyReport} variant="outline" size="sm" disabled={isTranslating}>
+            <Loader2 className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+            刷新
+          </Button>
+        </div>
       </div>
 
       {/* 日期显示 */}
