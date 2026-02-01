@@ -12,6 +12,7 @@ import {
   Zap,
   AlertCircle,
   CheckCircle2,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,6 +34,8 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { toast } from 'sonner';
 
 interface RSSSource {
   id: string;
@@ -285,6 +288,8 @@ export default function SourcesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [newSourceUrl, setNewSourceUrl] = useState('');
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshingSourceId, setRefreshingSourceId] = useState<string | null>(null);
 
   const filteredSources = sources.filter(
     (source) =>
@@ -336,6 +341,87 @@ export default function SourcesPage() {
     setSources([{ ...source, isRecommended: false }, ...sources]);
   };
 
+  // 刷新单个源
+  const handleRefreshSource = async (sourceId: string) => {
+    setRefreshingSourceId(sourceId);
+
+    // 更新状态为同步中
+    setSources(sources.map(s =>
+      s.id === sourceId ? { ...s, status: 'syncing' as const } : s
+    ));
+
+    try {
+      const response = await fetch('/api/fetch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'single', sourceId }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.data.success) {
+        toast.success(`成功抓取 ${data.data.articlesCount} 篇新文章`);
+        setSources(sources.map(s =>
+          s.id === sourceId ? {
+            ...s,
+            status: 'healthy' as const,
+            lastUpdated: '刚刚',
+            articleCount: s.articleCount + data.data.articlesCount,
+          } : s
+        ));
+      } else {
+        toast.error(data.error || '抓取失败');
+        setSources(sources.map(s =>
+          s.id === sourceId ? { ...s, status: 'error' as const } : s
+        ));
+      }
+    } catch (error) {
+      toast.error('网络错误，请稍后重试');
+      setSources(sources.map(s =>
+        s.id === sourceId ? { ...s, status: 'error' as const } : s
+      ));
+    } finally {
+      setRefreshingSourceId(null);
+    }
+  };
+
+  // 刷新所有源
+  const handleRefreshAll = async () => {
+    setIsRefreshing(true);
+    toast.info('开始抓取，请稍候...');
+
+    try {
+      const response = await fetch('/api/fetch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'quick', limit: 10 }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        const totalArticles = data.data?.reduce((sum: number, item: any) =>
+          sum + (item.result.articlesCount || 0), 0
+        ) || 0;
+        const successCount = data.data?.filter((item: any) => item.result.success).length || 0;
+
+        toast.success(`抓取完成！成功 ${successCount} 个源，共 ${totalArticles} 篇新文章`);
+
+        // 更新所有源的状态（模拟更新时间）
+        setSources(sources.map(s => ({
+          ...s,
+          lastUpdated: '刚刚',
+        })));
+      } else {
+        toast.error(data.error || '抓取失败');
+      }
+    } catch (error) {
+      toast.error('网络错误，请稍后重试');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       {/* 头部 */}
@@ -366,6 +452,18 @@ export default function SourcesPage() {
                 className="pl-10"
               />
             </div>
+            <Button
+              onClick={handleRefreshAll}
+              disabled={isRefreshing}
+              className="shrink-0"
+            >
+              {isRefreshing ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4 mr-2" />
+              )}
+              刷新所有源
+            </Button>
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="shrink-0">
@@ -481,11 +579,21 @@ export default function SourcesPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>
-                          <RefreshCw className="h-4 w-4 mr-2" />
-                          立即刷新
+                        <DropdownMenuItem
+                          onClick={() => handleRefreshSource(source.id)}
+                          disabled={refreshingSourceId === source.id}
+                        >
+                          {refreshingSourceId === source.id ? (
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-4 w-4 mr-2" />
+                          )}
+                          {refreshingSourceId === source.id ? '刷新中...' : '立即刷新'}
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-red-600">
+                        <DropdownMenuItem
+                          onClick={() => handleDeleteSource(source.id)}
+                          className="text-red-600"
+                        >
                           <Trash2 className="h-4 w-4 mr-2" />
                           删除订阅
                         </DropdownMenuItem>

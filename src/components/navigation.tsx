@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Menu, X, Newspaper, Rss, BookOpen, User, Search } from 'lucide-react';
+import { Menu, X, Newspaper, Rss, BookOpen, User, Search, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,7 @@ const navItems = [
   { href: '/', icon: Newspaper, label: '日报' },
   { href: '/sources', icon: Rss, label: 'RSS 源' },
   { href: '/knowledge', icon: BookOpen, label: '知识库' },
+  { href: '/cron', icon: Clock, label: '定时任务' },
 ];
 
 export function Navigation() {

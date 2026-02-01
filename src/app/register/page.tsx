@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Mail, Lock, User, ArrowRight, Check, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,9 +9,11 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useAuth } from '@/lib/auth-context';
+import { toast } from 'sonner';
 
 export default function RegisterPage() {
-  const router = useRouter();
+  const { login } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -51,6 +52,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
+      // 先注册
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: {
@@ -70,16 +72,13 @@ export default function RegisterPage() {
         return;
       }
 
-      // 保存 token 到 localStorage
-      if (data.data.token) {
-        localStorage.setItem('auth_token', data.data.token);
-        localStorage.setItem('auth_user', JSON.stringify(data.data.user));
-      }
-
-      // 注册成功，跳转到首页
-      router.push('/');
+      // 注册成功后自动登录
+      await login(formData.email, formData.password);
+      toast.success('注册成功');
     } catch (err) {
-      setError('网络错误，请稍后重试');
+      const errorMessage = err instanceof Error ? err.message : '网络错误，请稍后重试';
+      setError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }

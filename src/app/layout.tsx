@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { Inspector } from 'react-dev-inspector';
 import './globals.css';
 import { Navigation } from '@/components/navigation';
+import { AuthProvider } from '@/lib/auth-context';
+import { Toaster } from '@/components/ui/sonner';
 
 export const metadata: Metadata = {
   title: {
@@ -43,10 +45,13 @@ export default function RootLayout({
     <html lang="zh-CN">
       <body className={`antialiased`}>
         {isDev && <Inspector />}
-        <Navigation />
-        <main className="min-h-[calc(100vh-4rem)] md:min-h-[calc(100vh-4rem)] pb-16 md:pb-0">
-          {children}
-        </main>
+        <AuthProvider>
+          <Navigation />
+          <main className="min-h-[calc(100vh-4rem)] md:min-h-[calc(100vh-4rem)] pb-16 md:pb-0">
+            {children}
+          </main>
+        </AuthProvider>
+        <Toaster position="top-right" richColors />
       </body>
     </html>
   );
