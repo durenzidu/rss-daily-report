@@ -32,6 +32,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 interface KnowledgeItem {
   id: string;
@@ -94,6 +104,8 @@ export default function KnowledgePage() {
   const [selectedTag, setSelectedTag] = useState('all');
   const [sortBy, setSortBy] = useState('date-desc');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [noteContent, setNoteContent] = useState('');
 
   const filteredItems = items
     .filter((item) => {
@@ -129,6 +141,28 @@ export default function KnowledgePage() {
 
   const handleDeleteItem = (id: string) => {
     setItems(items.filter((item) => item.id !== id));
+  };
+
+  const handleEditNote = (id: string, currentNote: string = '') => {
+    setEditingNoteId(id);
+    setNoteContent(currentNote);
+  };
+
+  const handleSaveNote = () => {
+    if (editingNoteId) {
+      setItems(
+        items.map((item) =>
+          item.id === editingNoteId ? { ...item, note: noteContent } : item
+        )
+      );
+      setEditingNoteId(null);
+      setNoteContent('');
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingNoteId(null);
+    setNoteContent('');
   };
 
   return (
@@ -276,7 +310,12 @@ export default function KnowledgePage() {
                   </div>
                 )}
                 <div className="flex items-center justify-between mt-3 pt-3 border-t">
-                  <Button variant="ghost" size="sm" className="h-8 px-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2"
+                    onClick={() => handleEditNote(item.id, item.note)}
+                  >
                     <Edit className="h-3 w-3 mr-1" />
                     编辑笔记
                   </Button>
@@ -355,7 +394,9 @@ export default function KnowledgePage() {
                         <Star className="h-4 w-4 mr-2" />
                         {item.isFavorite ? '取消收藏' : '收藏'}
                       </DropdownMenuItem>
-                      <DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleEditNote(item.id, item.note)}
+                      >
                         <Edit className="h-4 w-4 mr-2" />
                         编辑笔记
                       </DropdownMenuItem>
@@ -381,6 +422,36 @@ export default function KnowledgePage() {
           <p className="text-muted-foreground">没有找到匹配的内容</p>
         </div>
       )}
+
+      {/* 编辑笔记对话框 */}
+      <Dialog open={editingNoteId !== null} onOpenChange={handleCancelEdit}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>编辑笔记</DialogTitle>
+            <DialogDescription>
+              为这篇文章添加或修改您的笔记
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="note">笔记内容</Label>
+              <Textarea
+                id="note"
+                placeholder="输入您的笔记..."
+                value={noteContent}
+                onChange={(e) => setNoteContent(e.target.value)}
+                rows={6}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCancelEdit}>
+              取消
+            </Button>
+            <Button onClick={handleSaveNote}>保存</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
