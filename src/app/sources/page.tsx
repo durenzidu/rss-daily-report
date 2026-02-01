@@ -75,9 +75,9 @@ const mockSources: RSSSource[] = [
     url: 'https://news.ycombinator.com/rss',
     category: '科技',
     updateFrequency: '每小时',
-    status: 'error',
-    lastUpdated: '1 天前',
-    articleCount: 0,
+    status: 'healthy',
+    lastUpdated: '10 分钟前',
+    articleCount: 25,
   },
   {
     id: '4',
