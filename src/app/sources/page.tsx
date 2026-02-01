@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Plus,
   Search,
@@ -293,6 +293,28 @@ export default function SourcesPage() {
   const [refreshingSourceId, setRefreshingSourceId] = useState<string | null>(null);
   const [needInit, setNeedInit] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
+
+  // 加载真实的 RSS 源数据
+  useEffect(() => {
+    loadSources();
+  }, []);
+
+  const loadSources = async () => {
+    try {
+      const response = await fetch('/api/init/sources');
+      const data = await response.json();
+
+      if (response.ok && data.success && Array.isArray(data.data)) {
+        setSources(data.data);
+        // 如果数据库中没有源，显示初始化提示
+        if (data.data.length === 0) {
+          setNeedInit(true);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load sources:', error);
+    }
+  };
 
   const filteredSources = sources.filter(
     (source) =>
