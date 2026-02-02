@@ -89,6 +89,11 @@ export default function HomePage() {
       ? report?.categories || []
       : report?.categories.filter((c) => c.name === selectedCategory) || [];
 
+  // 合并所有文章（用于"全部"视图）
+  const allArticles = selectedCategory === 'all'
+    ? (report?.categories.flatMap(c => c.articles.map(a => ({ ...a, categoryName: c.name }))) || [])
+    : [];
+
   const allCategories = report?.categories.map((c) => c.name) || [];
 
   return (
@@ -172,79 +177,128 @@ export default function HomePage() {
         </div>
       ) : (
         <div className="space-y-6">
-          {filteredCategories.map((category) => (
-          <Card key={category.name}>
-            <CardHeader>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <CardTitle className="text-2xl mb-2">{category.name}</CardTitle>
-                  <CardDescription>{category.summary}</CardDescription>
-                </div>
-                <Badge variant="secondary" className="hidden sm:flex">
-                  <Tag className="h-3 w-3 mr-1" />
-                  {category.name}
-                </Badge>
-              </div>
-              {category.comment && (
-                <div className="mt-4 p-4 bg-muted/50 rounded-lg">
-                  <p className="text-sm font-medium mb-1 flex items-center gap-2">
-                    <Filter className="h-4 w-4" />
-                    AI 评论分析
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {category.comment}
-                  </p>
-                </div>
-              )}
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
-                {category.articles.map((article) => (
-                  <Card key={article.id} className="hover:shadow-md transition-shadow">
-                    <CardContent className="pt-6">
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-semibold line-clamp-2 flex-1">
-                            {article.title}
-                          </h3>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="shrink-0"
-                          >
-                            <Bookmark className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <ExternalLink className="h-3 w-3" />
-                            {article.source}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {article.publishedAt}
-                          </span>
-                        </div>
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {article.summary}
-                        </p>
-                        <a
-                          href={article.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center text-sm font-medium text-primary hover:underline"
+          {/* "全部"视图：直接显示所有文章列表 */}
+          {selectedCategory === 'all' ? (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
+              {allArticles.map((article) => (
+                <Card key={article.id} className="hover:shadow-md transition-shadow">
+                  <CardContent className="pt-6">
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-semibold line-clamp-2 flex-1">
+                          {article.title}
+                        </h3>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="shrink-0"
                         >
-                          阅读原文 →
-                        </a>
+                          <Bookmark className="h-4 w-4" />
+                        </Button>
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <ExternalLink className="h-3 w-3" />
+                          {article.source}
+                        </span>
+                        <Badge variant="outline">{article.categoryName}</Badge>
+                        <span className="flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {article.publishedAt}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground line-clamp-2">
+                        {article.summary}
+                      </p>
+                      <a
+                        href={article.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center text-sm font-medium text-primary hover:underline"
+                      >
+                        阅读原文 →
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            /* 分类视图：按分类分组显示 */
+            filteredCategories.map((category) => (
+              <Card key={category.name}>
+                <CardHeader>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <CardTitle className="text-2xl mb-2">{category.name}</CardTitle>
+                      <CardDescription>{category.summary}</CardDescription>
+                    </div>
+                    <Badge variant="secondary" className="hidden sm:flex">
+                      <Tag className="h-3 w-3 mr-1" />
+                      {category.name}
+                    </Badge>
+                  </div>
+                  {category.comment && (
+                    <div className="mt-4 p-4 bg-muted/50 rounded-lg">
+                      <p className="text-sm font-medium mb-1 flex items-center gap-2">
+                        <Filter className="h-4 w-4" />
+                        AI 评论分析
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {category.comment}
+                      </p>
+                    </div>
+                  )}
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
+                    {category.articles.map((article) => (
+                      <Card key={article.id} className="hover:shadow-md transition-shadow">
+                        <CardContent className="pt-6">
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <h3 className="font-semibold line-clamp-2 flex-1">
+                                {article.title}
+                              </h3>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="shrink-0"
+                              >
+                                <Bookmark className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                              <span className="flex items-center gap-1">
+                                <ExternalLink className="h-3 w-3" />
+                                {article.source}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                {article.publishedAt}
+                              </span>
+                            </div>
+                            <p className="text-sm text-muted-foreground line-clamp-2">
+                              {article.summary}
+                            </p>
+                            <a
+                              href={article.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center text-sm font-medium text-primary hover:underline"
+                            >
+                              阅读原文 →
+                            </a>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
       )}
 
       {!isLoading && report && filteredCategories.length === 0 && (
